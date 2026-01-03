@@ -1,0 +1,313 @@
+openapi: 3.0.3
+info:
+  title: PMCopilot API
+  version: 1.0.0
+servers: []
+paths:
+  /machines:
+    get:
+      summary: List machines with latest data
+      parameters:
+        - in: query
+          name: limit
+          schema:
+            type: integer
+          required: false
+        - in: query
+          name: offset
+          schema:
+            type: integer
+          required: false
+      responses:
+        "200":
+          description: Success
+    post:
+      summary: Trigger ML full-request for all machines
+      responses:
+        "200":
+          description: Success
+  /machines/{machineId}:
+    get:
+      summary: Get machine by ID
+      parameters:
+        - in: path
+          name: machineId
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Success
+    post:
+      summary: Trigger ML predict for specific machine
+      parameters:
+        - in: path
+          name: machineId
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Success
+  /agent/chat:
+    post:
+      summary: Start a new chat session
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                message:
+                  type: string
+              required:
+                - message
+      responses:
+        "200":
+          description: Success
+  /agent/chat/sessions:
+    get:
+      summary: Get list of chat sessions
+      description: Retrieve chat history sessions (id mapped to sessionId).
+      parameters:
+        - in: query
+          name: limit
+          schema:
+            type: integer
+          required: false
+        - in: query
+          name: offset
+          schema:
+            type: integer
+          required: false
+      responses:
+        "200":
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    sessionId:
+                      type: string
+                      format: uuid
+                      description: Original ID from database mapped to sessionId
+                    title:
+                      type: string
+                    createdAt:
+                      type: string
+                      format: date-time
+                    updatedAt:
+                      type: string
+                      format: date-time
+  /agent/chat/{sessionId}:
+    post:
+      summary: Continue chat session
+      parameters:
+        - in: path
+          name: sessionId
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                message:
+                  type: string
+              required:
+                - message
+      responses:
+        "200":
+          description: Success
+    get:
+      summary: Get chat history
+      parameters:
+        - in: path
+          name: sessionId
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Success
+  /tickets/history:
+    get:
+      summary: Get all archived/closed tickets
+      description: Mengambil seluruh riwayat tiket yang sudah diarsipkan atau closed.
+      parameters: []
+      responses:
+        "200":
+          description: Berhasil mengambil data riwayat tiket
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                  data:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        id:
+                          type: integer
+                        ticketId:
+                          type: integer
+                        machineId:
+                          type: string
+                        status:
+                          type: string
+                        closedAt:
+                          type: string
+                          format: date-time
+                  message:
+                    type: string
+                  timestamp:
+                    type: string
+                    format: date-time
+
+  /tickets/history/{historyId}:
+    get:
+      summary: Get ticket history detail by ID
+      description: Mengambil detail riwayat tiket berdasarkan ID riwayat.
+      parameters:
+        - in: path
+          name: historyId
+          required: true
+          schema:
+            type: integer
+          description: ID riwayat tiket
+      responses:
+        "200":
+          description: Berhasil mengambil detail riwayat tiket
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                  data:
+                    type: object
+                    properties:
+                      id:
+                        type: integer
+                      ticketId:
+                        type: integer
+                      machineId:
+                        type: string
+                      status:
+                        type: string
+                      closedAt:
+                        type: string
+                        format: date-time
+                  message:
+                    type: string
+                  timestamp:
+                    type: string
+                    format: date-time
+
+  /tickets:
+    get:
+      summary: List tickets
+      parameters:
+        - in: query
+          name: limit
+          schema:
+            type: integer
+        - in: query
+          name: offset
+          schema:
+            type: integer
+        - in: query
+          name: machineId
+          schema:
+            type: string
+        - in: query
+          name: status
+          schema:
+            type: boolean
+        - in: query
+          name: priority
+          schema:
+            type: string
+            enum: [LOW, MEDIUM, HIGH, URGENT]
+      responses:
+        "200":
+          description: Success
+  /tickets/{ticketId}:
+    get:
+      summary: Get ticket by ID
+      parameters:
+        - in: path
+          name: ticketId
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Success
+  /tickets/{ticketId}/status:
+    patch:
+      summary: Update ticket status
+      parameters:
+        - in: path
+          name: ticketId
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                status:
+                  type: boolean
+              required:
+                - status
+      responses:
+        "200":
+          description: Success
+  /scheduler/status:
+    get:
+      summary: Get scheduler status
+      responses:
+        "200":
+          description: Success
+  /scheduler/trigger:
+    post:
+      summary: Trigger scheduler manually
+      responses:
+        "200":
+          description: Success
+  /scheduler/start:
+    post:
+      summary: Start scheduler
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                intervalMs:
+                  type: integer
+      responses:
+        "200":
+          description: Success
+  /scheduler/stop:
+    post:
+      summary: Stop scheduler
+      responses:
+        "200":
+          description: Success

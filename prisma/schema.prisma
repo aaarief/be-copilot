@@ -1,0 +1,133 @@
+// prisma/schema.prisma
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider  = "postgresql"
+  url       = env("DATABASE_URL")
+  directUrl = env("DIRECT_URL")
+}
+
+// ===================================
+// MODEL INTI
+// ===================================
+
+model Machine {
+  id                 String    @id
+  type               String    @default("unknown")
+  classification     String    @default("No Failure")
+  
+  // Latest sensor readings
+  airTemperature     Float?
+  processTemperature Float?
+  rotationalSpeed    Int?
+  torque             Float?
+  toolWear           Int?
+  sensorTimestamp    DateTime?
+
+  predictions     Prediction[]
+  tickets         MaintenanceTicket[]
+  ticketHistories TicketHistory[]
+
+  @@map("machines")
+}
+
+// Prediksi dari ML
+model Prediction {
+  id           Int      @id @default(autoincrement())
+  machineId    String @unique
+  classification String   // Current Status (e.g., "No Failure", "Maintenance", "Power Failure")
+  
+  // Forecast results
+  forecast     String?  // Future Status
+  recommendation String?  @db.Text
+  forecastFailureTimestamp DateTime?
+  countdown    Int?
+  predictedAt  DateTime @default(now())
+  createdAt    DateTime @default(now())
+  machine      Machine  @relation(fields: [machineId], references: [id], onDelete: Cascade)
+
+  @@map("predictions")
+  @@index([machineId])
+  @@index([predictedAt])
+}
+
+// Tiket Maintenance (Aktif)
+model MaintenanceTicket {
+  id                Int       @id @default(autoincrement())
+  
+  machineId         String
+  machine           Machine   @relation(fields: [machineId], references: [id], onDelete: Cascade)
+
+  title             String    @default("Untitled")
+  issue             String    @db.Text
+  status            Boolean   @default(true)      // true=opened
+  priority          String?   @default("MEDIUM")  // LOW|MEDIUM|HIGH|URGENT
+  
+  // Tetap ada untuk tiket aktif (Date.now() + countdown)
+  expectedFailureAt DateTime?
+  
+  createdAt         DateTime  @default(now())
+  closedAt          DateTime? 
+
+  @@map("maintenance_tickets")
+  @@index([machineId])
+  @@index([status])
+  @@index([createdAt])
+}
+
+// Tiket History (Arsip)
+model TicketHistory {
+  id                Int       @id @default(autoincrement())
+  
+  originalTicketId  Int?      
+  
+  machineId         String
+  machine           Machine   @relation(fields: [machineId], references: [id], onDelete: Cascade)
+
+  title             String    @default("Untitled")
+  issue             String    @db.Text
+  status            Boolean   @default(false)     // false=closed
+  priority          String?   @default("MEDIUM")
+  
+  // expectedFailureAt DIHAPUS sesuai permintaan
+  
+  createdAt         DateTime  // Waktu buat asli
+  closedAt          DateTime  @default(now()) // Waktu arsip
+
+  @@map("tickets_history")
+  @@index([machineId])
+  @@index([closedAt])
+}
+
+// ===================================
+// CHATBOT MODELS 
+// ===================================
+
+// 1. Sesi Chat (Judul di Sidebar)
+model ChatSession {
+  id        String        @id @default(cuid())
+  title     String?       // Field baru sesuai referensi (opsional untuk judul chat)
+  createdAt DateTime      @default(now())
+  updatedAt DateTime      @updatedAt
+
+  messages  ChatMessage[]
+
+  @@map("chat_sessions")
+}
+
+// 2. Isi Chat (Gelembung Pesan)
+model ChatMessage {
+  id        Int      @id @default(autoincrement())
+  content   String   @db.Text
+  role      String   // "user" | "assistant"
+  createdAt DateTime @default(now())
+
+  sessionId String
+  session   ChatSession @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+
+  @@map("chat_messages")
+  @@index([sessionId, createdAt])
+}
